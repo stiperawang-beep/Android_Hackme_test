@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CECANG TERMINAL v3.7.3</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Orbitron:wght@400;700;900&display=swap');
+  :root {
+    --green:#00FF41; --green-dim:#00CC33; --green-dark:#003B0F;
+    --green-glow:rgba(0,255,65,0.08); --amber:#FFB800; --red:#FF3131;
+    --cyan:#00FFFF; --bg:#000000; --panel:#020E04;
+    --border:#00AA22; --border-dim:#004411; --text-dim:#00882A;
+    --font:'Fira Code',monospace; --font-title:'Orbitron',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{background:var(--bg);color:var(--green);font-family:var(--font);font-size:11px;height:100%;overflow:hidden;}
+  body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,65,0.015) 2px,rgba(0,255,65,0.015) 4px);pointer-events:none;z-index:9999;}
+
+  /* TOP BAR */
+  #topbar{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;border-bottom:1px solid var(--border);background:var(--panel);height:26px;flex-shrink:0;}
+  .brand{font-family:var(--font-title);font-size:12px;font-weight:700;color:var(--green);letter-spacing:2px;}
+  .status-tags{display:flex;gap:16px;font-size:10px;color:var(--text-dim);letter-spacing:1px;}
+  .status-tags .warn{color:var(--amber);} .status-tags .danger{color:var(--red);} .status-tags .ok{color:var(--green);}
+  .right-meta{display:flex;gap:20px;font-size:10px;color:var(--text-dim);}
+  #clock{color:var(--green);}
+
+  /* LAYOUT */
+  #layout{display:grid;grid-template-columns:148px 1fr 220px;height:calc(100vh - 26px - 22px);}
+
+  /* SIDEBAR */
+  #sidebar{border-right:1px solid var(--border-dim);background:var(--panel);display:flex;flex-direction:column;overflow:hidden;}
+  .sidebar-header{padding:6px 8px;border-bottom:1px solid var(--border-dim);font-size:9px;color:var(--text-dim);letter-spacing:1px;}
+  .sidebar-section{padding:5px 0;border-bottom:1px solid var(--border-dim);}
+  .sidebar-section-title{padding:3px 8px;font-size:9px;color:var(--text-dim);letter-spacing:1px;}
+  .sidebar-item{padding:3px 8px 3px 14px;cursor:pointer;display:flex;align-items:center;gap:4px;font-size:10px;color:var(--green-dim);border-left:2px solid transparent;transition:all 0.1s;}
+  .sidebar-item:hover,.sidebar-item.active{color:var(--green);background:var(--green-glow);border-left-color:var(--green);}
+  .sidebar-item .dot{width:5px;height:5px;border-radius:50%;background:var(--green-dim);flex-shrink:0;}
+  .sidebar-item.active .dot{background:var(--green);}
+  .sys-status{padding:6px 8px;flex:1;}
+  .sys-status-title{font-size:9px;color:var(--text-dim);letter-spacing:1px;margin-bottom:6px;}
+  .sys-row{display:flex;align-items:center;gap:4px;margin-bottom:4px;font-size:9px;}
+  .sys-label{color:var(--text-dim);width:36px;}
+  .sys-bar{flex:1;height:6px;background:var(--green-dark);border:1px solid var(--border-dim);overflow:hidden;}
+  .sys-bar-fill{height:100%;background:var(--green);transition:width 2s ease;position:relative;}
+  .sys-val{color:var(--green);width:28px;text-align:right;font-size:9px;}
+  .sys-val.warn{color:var(--amber);}
+  .conn-block{margin:6px 8px;padding:6px;border:1px solid var(--border-dim);background:var(--green-glow);}
+  .conn-label{font-size:9px;color:var(--text-dim);margin-bottom:3px;}
+  .conn-val{font-size:10px;color:var(--cyan);}
+  .conn-status{font-size:9px;margin-top:3px;}
+  .conn-status.ok{color:var(--green);} .conn-status.warn{color:var(--amber);}
+
+  /* CENTER */
+  #center{display:flex;flex-direction:column;overflow:hidden;}
+  #global-stats{padding:4px 10px;border-bottom:1px solid var(--border-dim);display:grid;grid-template-columns:repeat(6,1fr);gap:8px;background:#010D03;flex-shrink:0;}
+  .gstat{display:flex;align-items:baseline;gap:4px;}
+  .gstat-label{font-size:9px;color:var(--text-dim);}
+  .gstat-val{font-size:11px;color:var(--green);font-family:var(--font-title);font-weight:700;}
+  .gstat-val.ok{color:var(--green);} .gstat-val.warn{color:var(--amber);} .gstat-val.danger{color:var(--red);} .gstat-val.cyan{color:var(--cyan);}
+  #device-header{padding:5px 10px;border-bottom:1px solid var(--border-dim);display:grid;grid-template-columns:repeat(5,1fr);gap:10px;flex-shrink:0;background:#010A02;}
+  .dev-stat{display:flex;flex-direction:column;gap:2px;}
+  .dev-stat-label{font-size:9px;color:var(--text-dim);letter-spacing:1px;}
+  .dev-stat-val{font-size:12px;color:var(--green);font-family:var(--font-title);font-weight:700;}
+  .dev-stat-val.warn{color:var(--amber);} .dev-stat-val.ok{color:var(--green);} .dev-stat-val.danger{color:var(--red);}
+
+  /* FEATURES AREA */
+  #features-area{flex:1;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:6px;}
+  #features-area::-webkit-scrollbar{width:4px;}
+  #features-area::-webkit-scrollbar-thumb{background:var(--border-dim);}
+  .module-block{border:1px solid var(--border-dim);background:var(--panel);}
+  .module-header{padding:4px 8px;border-bottom:1px solid var(--border-dim);display:flex;align-items:center;justify-content:space-between;background:#010D03;}
+  .module-title{font-family:var(--font-title);font-size:9px;font-weight:700;color:var(--green);letter-spacing:2px;}
+  .module-count{font-size:9px;color:var(--text-dim);}
+  .module-features{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:1px;background:var(--border-dim);}
+  .feature-cell{background:var(--panel);padding:4px 8px;display:flex;align-items:center;gap:6px;cursor:pointer;transition:background 0.1s;min-height:28px;}
+  .feature-cell:hover{background:var(--green-glow);}
+  .feature-id{font-size:9px;color:var(--text-dim);width:22px;flex-shrink:0;font-family:var(--font-title);}
+  .feature-name{font-size:10px;color:var(--green-dim);flex:1;line-height:1.2;}
+  .feature-cell:hover .feature-name{color:var(--green);}
+  .feature-status{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+  .feature-status.ready{background:var(--green);}
+  .feature-status.standby{background:var(--amber);animation:blink 1.5s infinite;}
+  .feature-status.root{background:var(--red);}
+  .feature-status.active{background:var(--cyan);animation:pulse 1s infinite;}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+
+  /* GEO PANEL — appears when geo module selected */
+  #geo-panel{display:none;flex-direction:column;flex:1;overflow:hidden;}
+  #geo-panel.visible{display:flex;}
+  #geo-top{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--border-dim);flex-shrink:0;}
+  .geo-stat-box{background:var(--panel);padding:6px 10px;}
+  .geo-stat-label{font-size:9px;color:var(--text-dim);letter-spacing:1px;}
+  .geo-stat-val{font-size:13px;color:var(--green);font-family:var(--font-title);font-weight:700;}
+  .geo-stat-val.cyan{color:var(--cyan);} .geo-stat-val.warn{color:var(--amber);}
+  #geo-main{display:grid;grid-template-columns:1fr 200px;flex:1;overflow:hidden;gap:1px;background:var(--border-dim);}
+  #globe-container{background:#000;position:relative;overflow:hidden;}
+  #globe-canvas{width:100%;height:100%;display:block;}
+  .globe-overlay-text{position:absolute;font-family:var(--font-title);font-size:9px;color:var(--green);letter-spacing:1px;pointer-events:none;}
+  #globe-title{top:8px;left:8px;}
+  #globe-rotate{top:8px;right:8px;color:var(--text-dim);}
+  #globe-coords{bottom:8px;left:8px;color:var(--cyan);font-size:9px;}
+  #geo-features-list{background:var(--panel);overflow-y:auto;padding:4px;}
+  #geo-features-list::-webkit-scrollbar{width:3px;}
+  #geo-features-list::-webkit-scrollbar-thumb{background:var(--border-dim);}
+  .geo-feat-item{padding:4px 6px;border-bottom:1px solid var(--border-dim);cursor:pointer;}
+  .geo-feat-item:hover{background:var(--green-glow);}
+  .geo-feat-header{display:flex;align-items:center;gap:4px;}
+  .geo-feat-id{font-size:9px;color:var(--text-dim);width:22px;}
+  .geo-feat-name{font-size:9px;color:var(--green-dim);}
+  .geo-feat-item:hover .geo-feat-name{color:var(--green);}
+  .geo-feat-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+  .geo-feat-dot.ready{background:var(--green);}
+  .geo-feat-dot.standby{background:var(--amber);}
+
+  /* TARGET TABLE */
+  #geo-targets{background:var(--panel);border-top:1px solid var(--border-dim);padding:4px;flex-shrink:0;}
+  .geo-targets-header{font-size:9px;color:var(--text-dim);letter-spacing:1px;padding:2px 4px;margin-bottom:3px;}
+  .target-row{display:grid;grid-template-columns:90px 80px 60px 60px 1fr;gap:4px;padding:2px 4px;font-size:9px;border-bottom:1px solid var(--border-dim);}
+  .target-row.header{color:var(--text-dim);}
+  .target-row.data{color:var(--green-dim);}
+  .target-row.data:hover{background:var(--green-glow);}
+
+  /* CMD */
+  #cmd-area{display:flex;align-items:center;gap:6px;padding:4px 8px;border-top:1px solid var(--border-dim);background:#010A02;}
+  .cmd-prompt{color:var(--green);font-size:10px;}
+  #cmd-input{flex:1;background:transparent;border:none;outline:none;color:var(--green);font-family:var(--font);font-size:10px;caret-color:var(--green);}
+  .cmd-cursor{width:7px;height:12px;background:var(--green);animation:blink 1s infinite;flex-shrink:0;}
+
+  /* RIGHT PANEL */
+  #right-panel{border-left:1px solid var(--border-dim);background:var(--panel);display:flex;flex-direction:column;overflow:hidden;}
+  .rpanel-header{padding:5px 8px;font-size:9px;color:var(--text-dim);letter-spacing:1px;border-bottom:1px solid var(--border-dim);}
+  .rpanel-section{border-bottom:1px solid var(--border-dim);flex-shrink:0;}
+  .device-info-grid{padding:6px 8px;display:flex;flex-direction:column;gap:3px;}
+  .di-row{display:flex;gap:4px;font-size:9px;}
+  .di-key{color:var(--text-dim);width:58px;flex-shrink:0;}
+  .di-val{color:var(--green);flex:1;word-break:break-all;}
+  .di-val.cyan{color:var(--cyan);} .di-val.warn{color:var(--amber);} .di-val.danger{color:var(--red);}
+  .stats-strip{padding:5px 8px;display:grid;grid-template-columns:1fr 1fr;gap:4px;}
+  .stat-mini{padding:4px 6px;border:1px solid var(--border-dim);background:var(--green-glow);}
+  .stat-mini-label{font-size:8px;color:var(--text-dim);}
+  .stat-mini-val{font-size:13px;color:var(--green);font-family:var(--font-title);font-weight:700;}
+  .battery-row{padding:5px 8px;display:flex;align-items:center;gap:6px;font-size:9px;}
+  .battery-label{color:var(--text-dim);width:50px;}
+  .battery-bar{flex:1;height:8px;border:1px solid var(--border-dim);background:#000;overflow:hidden;}
+  .battery-fill{height:100%;background:var(--green);}
+  .battery-val{color:var(--green);width:30px;text-align:right;}
+  #log-stream-area{flex:1;overflow:hidden;display:flex;flex-direction:column;}
+  #log-stream{flex:1;overflow-y:auto;padding:4px 6px;font-size:9px;line-height:1.5;}
+  #log-stream::-webkit-scrollbar{width:3px;}
+  #log-stream::-webkit-scrollbar-thumb{background:var(--border-dim);}
+  .log-line{display:flex;gap:4px;margin-bottom:1px;}
+  .log-time{color:var(--text-dim);flex-shrink:0;}
+  .log-tag{flex-shrink:0;width:48px;}
+  .log-tag.ok{color:var(--green);} .log-tag.info{color:var(--cyan);} .log-tag.warn{color:var(--amber);} .log-tag.err{color:var(--red);}
+  .log-msg{color:var(--green-dim);flex:1;}
+
+  /* BOTTOM BAR */
+  #bottombar{display:flex;align-items:center;padding:0 4px;border-top:1px solid var(--border);background:var(--panel);height:22px;flex-shrink:0;}
+  .fkey{display:flex;align-items:center;gap:3px;padding:0 8px;height:100%;cursor:pointer;border-right:1px solid var(--border-dim);font-size:9px;color:var(--text-dim);}
+  .fkey:hover{background:var(--green-glow);color:var(--green);}
+  .fkey .fnum{color:var(--amber);}
+  .bottombar-right{margin-left:auto;font-size:9px;color:var(--text-dim);padding-right:8px;font-family:var(--font-title);letter-spacing:1px;}
+
+  /* MODAL */
+  #modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:1000;align-items:center;justify-content:center;}
+  #modal-overlay.show{display:flex;}
+  #modal-box{background:var(--panel);border:1px solid var(--border);width:480px;max-width:90vw;}
+  .modal-header{padding:8px 12px;border-bottom:1px solid var(--border-dim);display:flex;justify-content:space-between;align-items:center;}
+  .modal-title{font-family:var(--font-title);font-size:11px;font-weight:700;color:var(--green);letter-spacing:2px;}
+  .modal-close{cursor:pointer;background:none;border:none;font-family:var(--font);color:var(--red);padding:0 4px;font-size:12px;}
+  .modal-body{padding:12px;}
+  .modal-feature-id{font-family:var(--font-title);font-size:20px;font-weight:900;color:var(--green);margin-bottom:4px;}
+  .modal-feature-name{font-size:14px;color:var(--green);margin-bottom:12px;}
+  .modal-detail-row{display:flex;gap:8px;margin-bottom:5px;font-size:10px;}
+  .modal-detail-key{color:var(--text-dim);width:80px;}
+  .modal-detail-val{color:var(--green-dim);}
+  .modal-cmd-box{background:#000;border:1px solid var(--border-dim);padding:8px;margin-top:10px;font-size:10px;color:var(--cyan);word-break:break-all;line-height:1.6;}
+  .modal-run-btn{margin-top:10px;padding:6px 16px;background:var(--green-dark);border:1px solid var(--green);color:var(--green);font-family:var(--font);font-size:10px;cursor:pointer;letter-spacing:1px;transition:all 0.1s;}
+  .modal-run-btn:hover{background:var(--green);color:#000;}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="brand">[[ CECANG TERMINAL v3.7.3 ]]</div>
+  <div class="status-tags">
+    <span>ADB-FORENSIC-SUITE</span><span>/</span>
+    <span>ANDROID-BRIDGE-PROTOCOL</span><span>/</span>
+    <span class="warn">RESTRICTED ACCESS</span><span>/</span>
+    <span class="danger">AUTHORIZED USE ONLY</span>
+  </div>
+  <div class="right-meta">
+    <span>SESSION: <span style="color:var(--green)">root@cecang</span></span>
+    <span>UID: <span style="color:var(--green)">0x3F7A</span></span>
+    <span id="clock">00:00:00 UTC</span>
+  </div>
+</div>
+
+<div id="layout">
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sidebar-header">&gt; MODULE NAVIGATOR</div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">CORE MODULES</div>
+      <div class="sidebar-item active" onclick="filterModule('all',this)"><div class="dot"></div>ALL FEATURES</div>
+      <div class="sidebar-item" onclick="filterModule('device',this)"><div class="dot"></div>DEVICE MGMT</div>
+      <div class="sidebar-item" onclick="filterModule('app',this)"><div class="dot"></div>APP MANAGEMENT</div>
+      <div class="sidebar-item" onclick="filterModule('files',this)"><div class="dot"></div>FILE OPERATIONS</div>
+      <div class="sidebar-item" onclick="filterModule('system',this)"><div class="dot"></div>SYSTEM INTEL</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">SURVEILLANCE</div>
+      <div class="sidebar-item" onclick="filterModule('surv',this)"><div class="dot"></div>SURVEILLANCE</div>
+      <div class="sidebar-item" onclick="filterModule('forensics',this)"><div class="dot"></div>FORENSICS</div>
+      <div class="sidebar-item geo-nav" onclick="filterModule('geo',this)"><div class="dot"></div>GEOLOCATION &#9670;</div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">ADVANCED OPS</div>
+      <div class="sidebar-item" onclick="filterModule('security',this)"><div class="dot"></div>SECURITY/BYPASS</div>
+      <div class="sidebar-item" onclick="filterModule('control',this)"><div class="dot"></div>ADV. CONTROL</div>
+      <div class="sidebar-item" onclick="filterModule('network',this)"><div class="dot"></div>NET INTELLIGENCE</div>
+      <div class="sidebar-item" onclick="filterModule('bridge',this)"><div class="dot"></div>BRIDGE/INFRA</div>
+    </div>
+    <div class="sys-status">
+      <div class="sys-status-title">/// SYSTEM STATUS</div>
+      <div class="sys-row"><span class="sys-label">CPU</span><div class="sys-bar"><div class="sys-bar-fill" id="cpu-bar" style="width:34%"></div></div><span class="sys-val" id="cpu-val">34%</span></div>
+      <div class="sys-row"><span class="sys-label">MEM</span><div class="sys-bar"><div class="sys-bar-fill" id="mem-bar" style="width:61%"></div></div><span class="sys-val" id="mem-val">61%</span></div>
+      <div class="sys-row"><span class="sys-label">ADB</span><div class="sys-bar"><div class="sys-bar-fill" style="width:100%"></div></div><span class="sys-val ok">ON</span></div>
+      <div class="sys-row"><span class="sys-label">USB</span><div class="sys-bar"><div class="sys-bar-fill" style="width:100%;background:var(--cyan)"></div></div><span class="sys-val" style="color:var(--cyan)">LIVE</span></div>
+    </div>
+    <div class="conn-block">
+      <div class="conn-label">TARGET DEVICE</div>
+      <div class="conn-val" id="target-device-label">No device selected</div>
+      <div class="conn-status ok" id="target-status-label">&#9632; OFFLINE</div>
+    </div>
+    <div class="conn-block">
+      <div class="conn-label">FEATURES LOADED</div>
+      <div class="conn-val">73 / 73</div>
+      <div class="conn-status ok">&#9632; ALL MODULES ACTIVE</div>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div id="center">
+    <div id="global-stats">
+      <div class="gstat"><span class="gstat-label">DEVICES</span><span class="gstat-val ok" id="global-device-count">0 / 1</span></div>
+      <div class="gstat"><span class="gstat-label">FEATURES</span><span class="gstat-val">73</span></div>
+      <div class="gstat"><span class="gstat-label">MODULES</span><span class="gstat-val">11</span></div>
+      <div class="gstat"><span class="gstat-label">SESSION</span><span class="gstat-val cyan" id="session-timer">00:00:00</span></div>
+      <div class="gstat"><span class="gstat-label">PROTOCOL</span><span class="gstat-val ok">USB+TCP</span></div>
+      <div class="gstat"><span class="gstat-label">ROOT</span><span class="gstat-val warn">UNKNOWN</span></div>
+    </div>
+    <div id="device-header">
+      <div class="dev-stat"><span class="dev-stat-label">DEVICE MODEL</span><span class="dev-stat-val" id="dev-model">UNKNOWN</span></div>
+      <div class="dev-stat"><span class="dev-stat-label">ANDROID VER</span><span class="dev-stat-val" id="dev-os">UNKNOWN</span></div>
+      <div class="dev-stat"><span class="dev-stat-label">BATTERY</span><span class="dev-stat-val warn" id="battery-pct">N/A</span></div>
+      <div class="dev-stat"><span class="dev-stat-label">SECURITY PATCH</span><span class="dev-stat-val">2024-09-01</span></div>
+      <div class="dev-stat"><span class="dev-stat-label">ADB AUTH</span><span class="dev-stat-val ok">AUTHORIZED</span></div>
+    </div>
+
+    <!-- NORMAL FEATURES VIEW -->
+    <div id="features-area"></div>
+
+    <!-- GEO PANEL VIEW -->
+    <div id="geo-panel">
+      <!-- STATS ROW -->
+      <div id="geo-top">
+        <div class="geo-stat-box">
+          <div class="geo-stat-label">TARGET COORDINATES</div>
+          <div class="geo-stat-val cyan" id="geo-coords-val">1.1301° N, 104.0529° E</div>
+        </div>
+        <div class="geo-stat-box">
+          <div class="geo-stat-label">LOCATION (APPROX)</div>
+          <div class="geo-stat-val" id="geo-location-val">BATAM, RIAU, ID</div>
+        </div>
+        <div class="geo-stat-box">
+          <div class="geo-stat-label">SIGNAL / CELL TOWER</div>
+          <div class="geo-stat-val warn" id="geo-signal-val">-73 dBm // 4G LTE</div>
+        </div>
+      </div>
+
+      <!-- GLOBE + FEATURE LIST -->
+      <div id="geo-main">
+        <div id="globe-container">
+          <canvas id="globe-canvas"></canvas>
+          <div class="globe-overlay-text" id="globe-title">/// GLOBAL 3D GEO MAP // LIVE TRACKING</div>
+          <div class="globe-overlay-text" id="globe-rotate">AUTO-ROTATE: ON &nbsp; [R] RESET &nbsp; [Z] ZOOM</div>
+          <div class="globe-overlay-text" id="globe-coords" id="globe-coords-display">LAT: 1.1301°N &nbsp; LON: 104.0529°E &nbsp; ALT: 12m</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;overflow:hidden;">
+          <div style="padding:5px 6px;border-bottom:1px solid var(--border-dim);font-size:9px;color:var(--text-dim);letter-spacing:1px;">/// GEO FEATURES [6]</div>
+          <div id="geo-features-list" style="flex:1;overflow-y:auto;">
+          </div>
+          <!-- TRACKED TARGETS -->
+          <div id="geo-targets">
+            <div class="geo-targets-header">/// TRACKED SIGNALS</div>
+            <div class="target-row header">
+              <span>LOCATION</span><span>LAT</span><span>LON</span><span>TYPE</span><span>STATUS</span>
+            </div>
+            <div class="target-row data"><span style="color:var(--cyan)">BATAM ID</span><span>1.1301</span><span>104.053</span><span>GPS</span><span style="color:var(--green)">LOCKED</span></div>
+            <div class="target-row data"><span>JAKARTA ID</span><span>-6.2088</span><span>106.846</span><span>CELL</span><span style="color:var(--amber)">TRACK</span></div>
+            <div class="target-row data"><span>SINGAPORE</span><span>1.3521</span><span>103.820</span><span>WIFI</span><span style="color:var(--green)">LOCKED</span></div>
+            <div class="target-row data"><span>KUALA LUMPUR</span><span>3.1390</span><span>101.686</span><span>BSSID</span><span style="color:var(--amber)">SCAN</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="cmd-area">
+      <span class="cmd-prompt">root@cecang:~$</span>
+      <input type="text" id="cmd-input" placeholder="Enter ADB command or feature ID..." spellcheck="false"/>
+      <div class="cmd-cursor"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div id="right-panel">
+    <div class="rpanel-section">
+      <div class="rpanel-header">/// TARGET DEVICE INFO</div>
+      <div class="device-info-grid">
+        <div class="di-row"><span class="di-key">HOSTNAME</span><span class="di-val" id="di-host">N/A</span></div>
+        <div class="di-row"><span class="di-key">SERIAL</span><span class="di-val cyan" id="di-serial">N/A</span></div>
+        <div class="di-row"><span class="di-key">IP (USB)</span><span class="di-val">N/A</span></div>
+        <div class="di-row"><span class="di-key">TCP PORT</span><span class="di-val cyan">5555</span></div>
+        <div class="di-row"><span class="di-key">CPU ARCH</span><span class="di-val">arm64-v8a</span></div>
+        <div class="di-row"><span class="di-key">CHIPSET</span><span class="di-val">N/A</span></div>
+        <div class="di-row"><span class="di-key">RAM</span><span class="di-val">N/A</span></div>
+        <div class="di-row"><span class="di-key">STORAGE</span><span class="di-val">N/A</span></div>
+        <div class="di-row"><span class="di-key">ROOT</span><span class="di-val warn">UNKNOWN</span></div>
+        <div class="di-row"><span class="di-key">BOOTLOADER</span><span class="di-val warn">UNKNOWN</span></div>
+        <div class="di-row"><span class="di-key">SELinux</span><span class="di-val danger">ENFORCING</span></div>
+        <div class="di-row"><span class="di-key">IMEI</span><span class="di-val">N/A</span></div>
+      </div>
+    </div>
+    <div class="rpanel-section">
+      <div class="rpanel-header">/// EXTRACTION STATS</div>
+      <div class="stats-strip">
+        <div class="stat-mini"><div class="stat-mini-label">PULLED FILES</div><div class="stat-mini-val" id="pulled-count">0</div></div>
+        <div class="stat-mini"><div class="stat-mini-label">CMDS EXEC</div><div class="stat-mini-val" id="cmd-count">0</div></div>
+        <div class="stat-mini"><div class="stat-mini-label">DATA EXFIL</div><div class="stat-mini-val" id="data-extracted">0 MB</div></div>
+        <div class="stat-mini"><div class="stat-mini-label">APPS FOUND</div><div class="stat-mini-val">0</div></div>
+      </div>
+      <div class="battery-row">
+        <span class="battery-label">BATTERY</span>
+        <div class="battery-bar"><div class="battery-fill" id="side-battery-fill" style="width:0%"></div></div>
+        <span class="battery-val" id="side-battery-val">0%</span>
+      </div>
+    </div>
+    <div id="log-stream-area">
+      <div class="rpanel-header">/// LIVE ADB LOG STREAM</div>
+      <div id="log-stream"></div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM BAR -->
+<div id="bottombar">
+  <div class="fkey"><span class="fnum">[F1]</span>HELP</div>
+  <div class="fkey" onclick="executeFeature('01', 'List Connected Devices')"><span class="fnum">[F2]</span>DEVICES</div>
+  <div class="fkey" onclick="executeFeature('06', 'Open Shell')"><span class="fnum">[F3]</span>SHELL</div>
+  <div class="fkey" onclick="executeFeature('14', 'Pull File')"><span class="fnum">[F4]</span>PULL</div>
+  <div class="fkey" onclick="executeFeature('13', 'Push File')"><span class="fnum">[F5]</span>PUSH</div>
+  <div class="fkey" onclick="executeFeature('18', 'Start Screen Mirroring')"><span class="fnum">[F6]</span>MIRROR</div>
+  <div class="fkey" onclick="filterModule('forensics', document.querySelectorAll('.sidebar-item')[8])"><span class="fnum">[F7]</span>FORENSIC</div>
+  <div class="fkey" onclick="executeFeature('37', 'Full Device Backup')"><span class="fnum">[F8]</span>BACKUP</div>
+  <div class="fkey" onclick="filterModule('geo',document.querySelector('.geo-nav'))"><span class="fnum">[F9]</span>GEO-TRACK</div>
+  <div class="fkey"><span class="fnum">[F10]</span>REPORT</div>
+  <div class="fkey"><span class="fnum">[F11]</span>CONFIG</div>
+  <div class="fkey"><span class="fnum">[F12]</span>LOGOUT</div>
+  <div class="bottombar-right">CECANG v3.7.3 // 73 FEATURES ACTIVE</div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay" onclick="closeModal(event)">
+  <div id="modal-box">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-title">FEATURE DETAIL</span>
+      <button class="modal-close" onclick="document.getElementById('modal-overlay').classList.remove('show')">[ X CLOSE ]</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============================================================
+//  DATA
+// ============================================================
+const MODULES = [
+  { id:'device', name:'01 // DEVICE MANAGEMENT', features:[
+    {id:'01',name:'List Connected Devices',status:'ready',cmd:'adb devices -l',desc:'View all Android devices connected via USB or WiFi ADB.'},
+    {id:'02',name:'Select Target Device',status:'ready',cmd:'adb -s <serial> shell',desc:'Select a specific target device from the connected list.'},
+    {id:'03',name:'Reboot System',status:'ready',cmd:'adb reboot',desc:'Restart the target Android device normally.'},
+    {id:'04',name:'Reboot Recovery',status:'ready',cmd:'adb reboot recovery',desc:'Reboot directly into recovery mode.'},
+    {id:'05',name:'Reboot Bootloader',status:'ready',cmd:'adb reboot bootloader',desc:'Reboot into bootloader/fastboot mode.'},
+    {id:'06',name:'Open Shell',status:'active',cmd:'adb shell',desc:'Open an interactive shell on the Android Linux system.'},
+  ]},
+  { id:'app', name:'02 // APP MANAGEMENT', features:[
+    {id:'07',name:'List Installed Apps',status:'ready',cmd:'adb shell pm list packages -f',desc:'Display all installed application package names.'},
+    {id:'08',name:'Install APK',status:'ready',cmd:'adb install -r <file.apk>',desc:'Install an APK file from the computer to the device.', input:'APK Path'},
+    {id:'09',name:'Uninstall App',status:'ready',cmd:'adb shell pm uninstall <pkg>',desc:'Remove an app without interacting with the device screen.', input:'Package Name'},
+    {id:'10',name:'Clear App Data',status:'ready',cmd:'adb shell pm clear <package>',desc:'Reset app data/cache as if newly installed.', input:'Package Name'},
+  ]},
+  { id:'files', name:'03 // FILE OPERATIONS', features:[
+    {id:'11',name:'Take Screenshot',status:'ready',cmd:'adb exec-out screencap -p > screen.png',desc:'Capture the device screen and save to computer.'},
+    {id:'12',name:'Record Screen',status:'ready',cmd:'adb shell screenrecord /sdcard/rec.mp4',desc:'Record screen activity into a video file.'},
+    {id:'13',name:'Push File',status:'ready',cmd:'adb push <local> <remote>',desc:'Send files from the host computer to the target device.', input:'Local path, Remote path'},
+    {id:'14',name:'Pull File',status:'ready',cmd:'adb pull <remote> <local>',desc:'Extract files/folders from the device to the host.', input:'Remote path, Local path'},
+  ]},
+  { id:'system', name:'04 // SYSTEM INTELLIGENCE', features:[
+    {id:'15',name:'Get Battery Info',status:'ready',cmd:'adb shell dumpsys battery',desc:'Retrieve detailed battery data.'},
+    {id:'16',name:'Get Memory Info',status:'ready',cmd:'adb shell dumpsys meminfo',desc:'Retrieve RAM usage details.'},
+    {id:'17',name:'Connect via TCP/IP',status:'ready',cmd:'adb tcpip 5555 && adb connect <ip>:5555',desc:'Switch from USB to wireless ADB connection.'},
+    {id:'19',name:'View System Logs',status:'active',cmd:'adb logcat -v time',desc:'Monitor logcat output in real time.'},
+    {id:'20',name:'View Top Processes',status:'ready',cmd:'adb shell top -n 1',desc:'Display processes with highest CPU/RAM usage.'},
+  ]},
+  { id:'surv', name:'05 // SURVEILLANCE & MONITORING', features:[
+    {id:'18',name:'Start Screen Mirroring',status:'ready',cmd:'scrcpy -s <serial>',desc:'Live mirror and control device screen using Scrcpy.'},
+    {id:'38',name:'Stream Front Camera',status:'ready',cmd:'adb shell am start -a android.media.action.VIDEO_CAPTURE',desc:'Access front camera stream remotely.'},
+    {id:'39',name:'Stream Back Camera',status:'ready',cmd:'adb shell am start --ei android.intent.extras.CAMERA_FACING 0',desc:'Access rear camera stream.'},
+    {id:'40',name:'Live Audio Capture',status:'standby',cmd:'adb shell tinycap /sdcard/audio.wav',desc:'Record audio from the device microphone.'},
+    {id:'50',name:'Screen Monitor',status:'ready',cmd:'adb exec-out screencap -p | display',desc:'Monitor screen activity over time.'},
+  ]},
+  { id:'forensics', name:'06 // FORENSICS & DATA EXTRACTION', features:[
+    {id:'31',name:'Notification Intercept',status:'ready',cmd:'adb shell dumpsys notification',desc:'Capture all incoming notifications.'},
+    {id:'32',name:'Extract SMS Database',status:'ready',cmd:'adb shell content query --uri content://sms/',desc:'Extract SMS history database.'},
+    {id:'33',name:'Extract Contacts DB',status:'ready',cmd:'adb shell content query --uri content://contacts/',desc:'Extract contact list database.'},
+    {id:'34',name:'Clipboard Access',status:'ready',cmd:'adb shell am broadcast -a clipper.GET',desc:'Read or modify clipboard data.'},
+    {id:'51',name:'WiFi Password Extractor',status:'root',cmd:'adb shell cat /data/misc/wifi/wpa_supplicant.conf',desc:'Retrieve saved WiFi credentials (root required).'},
+    {id:'53',name:'Account Harvester',status:'ready',cmd:'adb shell dumpsys account',desc:'Retrieve all logged-in account details.'},
+    {id:'68',name:'Call Log Extractor',status:'ready',cmd:'adb shell content query --uri content://call_log/calls',desc:'Extract full call history from device.'},
+    {id:'69',name:'Calendar & Notes Dump',status:'ready',cmd:'adb shell content query --uri content://calendar',desc:'Extract calendar events and notes.'},
+    {id:'73',name:'Certificate Dump',status:'ready',cmd:'adb shell ls /system/etc/security/cacerts/',desc:'Extract all installed security certificates.'},
+  ]},
+  { id:'geo', name:'07 // GEOLOCATION & TRACKING', features:[
+    {id:'52',name:'GPS Location Tracker',status:'ready',cmd:'adb shell dumpsys location',desc:'Retrieve real-time GPS coordinates and location data.'},
+    {id:'55',name:'IMEI & Device ID',status:'ready',cmd:'adb shell service call iphonesubinfo 1',desc:'Display device identifiers including IMEI and MEID.'},
+    {id:'56',name:'Cell Tower Data',status:'ready',cmd:'adb shell dumpsys telephony.registry',desc:'Retrieve cellular tower data for passive location estimation.'},
+    {id:'57',name:'WiFi BSSID Geolocation',status:'ready',cmd:'adb shell dumpsys wifi | grep BSSID',desc:'Use WiFi BSSID data for location mapping.'},
+    {id:'58',name:'Phone Number Lookup',status:'ready',cmd:'adb shell getprop gsm.sim.operator.alpha',desc:'Identify mobile operator and region.'},
+    {id:'59',name:'Launch Geo Map',status:'active',cmd:'adb shell am start -a android.intent.action.VIEW -d geo:0,0',desc:'Display device location on interactive 3D map.'},
+  ]},
+  { id:'security', name:'08 // SECURITY & BYPASS [ADVANCED]', features:[
+    {id:'41',name:'Keyguard Dismissal',status:'standby',cmd:'adb shell wm dismiss-keyguard',desc:'Attempt to dismiss device screen lock keyguard.'},
+    {id:'42',name:'Database Reset',status:'root',cmd:'adb shell rm -rf /data/system/gesture.key',desc:'Reset gesture/PIN database. Requires root.'},
+    {id:'43',name:'PIN Brute Force',status:'standby',cmd:'adb shell input text <pin>',desc:'Automated sequential PIN brute force via ADB.'},
+    {id:'44',name:'Turbo Brute Force',status:'standby',cmd:'for i in {0000..9999}; do adb shell input text $i; done',desc:'Multi-threaded high-speed PIN brute force.'},
+    {id:'45',name:'Direct PIN Override',status:'root',cmd:'adb shell locksettings clear --old <pin>',desc:'Direct PIN override using locksettings command.'},
+    {id:'46',name:'Credential Reset',status:'root',cmd:'adb shell rm /data/system/locksettings.db',desc:'Full credential database wipe and lock screen reset.'},
+  ]},
+  { id:'control', name:'09 // ADVANCED CONTROL & AUTOMATION', features:[
+    {id:'21',name:'Inject Input',status:'ready',cmd:'adb shell input text "payload"',desc:'Send text or key events remotely.'},
+    {id:'22',name:'Launch Application',status:'ready',cmd:'adb shell am start -n <pkg>/<activity>',desc:'Launch any application remotely.'},
+    {id:'23',name:'Execute Script / Macro',status:'ready',cmd:'adb shell sh /sdcard/script.sh',desc:'Execute shell scripts and macros on the device.'},
+    {id:'24',name:'Extract APK File',status:'ready',cmd:'adb shell pm path <pkg> && adb pull <path>',desc:'Extract installed APK files from device.'},
+    {id:'25',name:'System Indicator Manip.',status:'ready',cmd:'adb shell cmd statusbar <cmd>',desc:'Manipulate system status bar indicators.'},
+    {id:'26',name:'Permission Manager',status:'ready',cmd:'adb shell pm grant <pkg> android.permission.X',desc:'Grant or revoke app permissions.'},
+    {id:'27',name:'Network Tunneling',status:'ready',cmd:'adb forward tcp:8080 tcp:8080',desc:'Create TCP tunnels through ADB port forwarding.'},
+    {id:'28',name:'System App Removal',status:'root',cmd:'adb shell pm uninstall -k --user 0 <pkg>',desc:'Remove system applications.'},
+    {id:'29',name:'Mass Data Extraction',status:'ready',cmd:'adb backup -apk -shared -all -f backup.ab',desc:'Mass data extraction via Android backup protocol.'},
+    {id:'30',name:'Live Input Monitoring',status:'standby',cmd:'adb shell getevent -l',desc:'Monitor all live hardware input events.'},
+    {id:'35',name:'Device Lockdown',status:'ready',cmd:'adb shell am broadcast -a android.intent.action.LOCK',desc:'Force immediate device lockdown.'},
+    {id:'36',name:'Camera Trigger',status:'ready',cmd:'adb shell am start -a android.media.action.STILL_IMAGE_CAMERA',desc:'Remotely trigger camera capture.'},
+    {id:'37',name:'Full Device Backup',status:'ready',cmd:'adb backup -apk -shared -all -nosystem -f full.ab',desc:'Create complete ADB backup.'},
+    {id:'54',name:'Proxy Injection (MITM)',status:'standby',cmd:'adb shell settings put global http_proxy <ip>:<port>',desc:'Inject proxy for man-in-the-middle analysis.'},
+    {id:'60',name:'Hardware Sensor Data',status:'ready',cmd:'adb shell dumpsys sensorservice',desc:'Extract raw hardware sensor data.'},
+    {id:'61',name:'System Settings Control',status:'ready',cmd:'adb shell settings put <namespace> <key> <value>',desc:'Read and modify any Android system settings.'},
+    {id:'62',name:'Component Control',status:'ready',cmd:'adb shell pm disable-user --user 0 <pkg>',desc:'Enable or disable app components.'},
+    {id:'63',name:'Memory Cleanup & Kill',status:'ready',cmd:'adb shell am kill-all',desc:'Force stop all background processes.'},
+    {id:'70',name:'Alarm Trigger',status:'ready',cmd:'adb shell am broadcast -a com.android.alarm.ALARM_ALERT',desc:'Remotely trigger device alarms.'},
+    {id:'71',name:'Notification Injection',status:'ready',cmd:'adb shell cmd notification post -S bigtext -t "msg" <tag>',desc:'Inject custom notifications into the device tray.'},
+  ]},
+  { id:'network', name:'10 // APP & NETWORK INTELLIGENCE', features:[
+    {id:'64',name:'App Metadata Inspector',status:'ready',cmd:'adb shell dumpsys package <pkg>',desc:'Inspect detailed app metadata and permissions.'},
+    {id:'65',name:'Storage Analyzer',status:'ready',cmd:'adb shell df -h && adb shell du -sh /sdcard/*',desc:'Analyze storage usage breakdown.'},
+    {id:'66',name:'Network Scanner',status:'ready',cmd:'adb shell ip neighbor && adb shell netstat -an',desc:'Scan local network topology from device.'},
+    {id:'67',name:'Connection Monitor',status:'ready',cmd:'adb shell cat /proc/net/tcp',desc:'Monitor all active TCP/UDP connections.'},
+    {id:'72',name:'App Version Checker',status:'ready',cmd:'adb shell pm dump <pkg> | grep versionName',desc:'Check installed app versions.'},
+  ]},
+  { id:'bridge', name:'11 // BRIDGE & INFRASTRUCTURE', features:[
+    {id:'47',name:'ADB Keepalive Daemon',status:'active',cmd:'while true; do adb shell echo ping; sleep 30; done &',desc:'Background keepalive to maintain ADB sessions.'},
+    {id:'48',name:'Fastboot Bridge',status:'ready',cmd:'fastboot devices && fastboot oem unlock',desc:'Bridge ADB to fastboot protocol.'},
+    {id:'49',name:'Wireless Pairing Assist',status:'ready',cmd:'adb pair <ip>:<port> <code>',desc:'Assist with Android 11+ wireless ADB pairing.'},
+  ]},
+];
+
+const STATUS_INFO = {
+  ready:{label:'READY',color:'var(--green)'},
+  active:{label:'ACTIVE',color:'var(--cyan)'},
+  standby:{label:'STANDBY',color:'var(--amber)'},
+  root:{label:'ROOT REQ',color:'var(--red)'}
+};
+
+let currentModule = 'all';
+let cmdCount=0,pulledCount=0,dataMB=0,sessionSec=0;
+let apiPoller = null;
+let targetConnected = false;
+
+// ============================================================
+//  RENDER FEATURES
+// ============================================================
+function renderFeatures() {
+  const area = document.getElementById('features-area');
+  area.innerHTML = '';
+  const mods = currentModule==='all' ? MODULES : MODULES.filter(m=>m.id===currentModule);
+  mods.forEach(mod => {
+    const block = document.createElement('div');
+    block.className = 'module-block';
+    block.innerHTML = `
+      <div class="module-header">
+        <span class="module-title">/// ${mod.name}</span>
+        <span class="module-count">${mod.features.length} FEATURES</span>
+      </div>
+      <div class="module-features">
+        ${mod.features.map(f=>`
+          <div class="feature-cell" onclick="openFeature('${f.id}')">
+            <span class="feature-id">[${f.id}]</span>
+            <span class="feature-name">${f.name}</span>
+            <div class="feature-status ${f.status}"></div>
+          </div>`).join('')}
+      </div>`;
+    area.appendChild(block);
+  });
+}
+
+function renderGeoFeatures() {
+  const list = document.getElementById('geo-features-list');
+  list.innerHTML = '';
+  const geoMod = MODULES.find(m=>m.id==='geo');
+  geoMod.features.forEach(f=>{
+    const item = document.createElement('div');
+    item.className='geo-feat-item';
+    item.innerHTML=`
+      <div class="geo-feat-header">
+        <span class="geo-feat-id">[${f.id}]</span>
+        <div class="geo-feat-dot ${f.status}"></div>
+        <span class="geo-feat-name">${f.name}</span>
+      </div>`;
+    item.onclick=()=>openFeature(f.id);
+    list.appendChild(item);
+  });
+}
+
+// ============================================================
+//  MODULE FILTER
+// ============================================================
+function filterModule(id, el) {
+  currentModule = id;
+  document.querySelectorAll('.sidebar-item').forEach(e=>e.classList.remove('active'));
+  if(el) el.classList.add('active');
+
+  const featArea = document.getElementById('features-area');
+  const geoPanel = document.getElementById('geo-panel');
+
+  if(id === 'geo') {
+    featArea.style.display='none';
+    geoPanel.classList.add('visible');
+    renderGeoFeatures();
+    setTimeout(()=>startGlobe(),100);
+  } else {
+    geoPanel.classList.remove('visible');
+    featArea.style.display='flex';
+    renderFeatures();
+  }
+}
+
+// ============================================================
+//  OPEN FEATURE MODAL
+// ============================================================
+function openFeature(id) {
+  let feat=null, modName='';
+  for(const mod of MODULES){ const f=mod.features.find(f=>f.id===id); if(f){feat=f;modName=mod.name;break;} }
+  if(!feat) return;
+  const si = STATUS_INFO[feat.status];
+  document.getElementById('modal-title').textContent=`/// FEATURE [${feat.id}] — ${feat.name.toUpperCase()}`;
+  
+  let inputHtml = "";
+  if (feat.input) {
+      inputHtml = `<div class="modal-detail-row" style="margin-top:10px;"><input type="text" id="feat-input-param" placeholder="${feat.input}" style="width:100%;background:black;border:1px solid var(--border-dim);color:var(--green);padding:5px;font-family:var(--font);font-size:11px;"></div>`;
+  }
+  
+  document.getElementById('modal-body').innerHTML=`
+    <div class="modal-feature-id">[${feat.id}]</div>
+    <div class="modal-feature-name">${feat.name}</div>
+    <div class="modal-detail-row"><span class="modal-detail-key">MODULE</span><span class="modal-detail-val">${modName}</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-key">STATUS</span><span class="modal-detail-val" style="color:${si.color}">${si.label}</span></div>
+    <div class="modal-detail-row"><span class="modal-detail-key">DESCRIPTION</span><span class="modal-detail-val">${feat.desc}</span></div>
+    <div class="modal-cmd-box">${feat.cmd}</div>
+    ${inputHtml}
+    <button class="modal-run-btn" onclick="executeFeature('${feat.id}','${feat.name.replace(/'/g,"\\'")}')">[ EXECUTE FEATURE ]</button>`;
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+function executeFeature(id,name) {
+  document.getElementById('modal-overlay').classList.remove('show');
+  cmdCount++; document.getElementById('cmd-count').textContent=cmdCount;
+  
+  let inputParam = document.getElementById('feat-input-param');
+  let args = {};
+  if (inputParam && inputParam.value) {
+      args['input'] = inputParam.value;
+  }
+  
+  addLog('ok',`[EXE] Feature [${id}] ${name} → DISPATCHED`);
+  
+  // Real API Call
+  fetch('/api/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cmd_id: id, args: args })
+  })
+  .then(r => r.json())
+  .then(data => {
+      if (data.needs_input && data.input_type === 'select_device') {
+          // Device Selection workflow
+          let devList = data.data.map((d, i) => `[${i+1}] ${d.id}`).join('\\n');
+          let devID = prompt(`Select Target Device ID from the list below:\n${devList}\n\nEnter full ID (e.g. emulator-5554):`);
+          if (devID) {
+              fetch('/api/execute', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ cmd_id: id, args: {device_id: devID} })
+              }).then(r => r.json()).then(d => {
+                  addLog(d.success ? 'ok' : 'err', `[RES] ${d.message}`);
+              });
+          }
+      } else {
+          addLog(data.success ? 'ok' : 'err', `[RES] ${data.message}`);
+          if (data.success && Math.random()>0.5){pulledCount++;document.getElementById('pulled-count').textContent=pulledCount;}
+          if (data.success) {
+            dataMB+=Math.floor(Math.random()*24+2);
+            document.getElementById('data-extracted').textContent=dataMB<1024?dataMB+' MB':(dataMB/1024).toFixed(2)+' GB';
+          }
+          if (data.data) {
+              if (Array.isArray(data.data)) {
+                  data.data.forEach(d => addLog('info', ` -> ${d}`));
+              } else {
+                  addLog('info', ` -> ${data.data}`);
+              }
+          }
+      }
+  })
+  .catch(err => {
+      addLog('err', `[ERR] Execution failed: ${err}`);
+  });
+}
+
+function closeModal(e){ if(e.target===document.getElementById('modal-overlay')) document.getElementById('modal-overlay').classList.remove('show'); }
+
+// ============================================================
+//  CLOCK + TIMERS
+// ============================================================
+function updateClock(){
+  const n=new Date();
+  document.getElementById('clock').textContent=n.toUTCString().split(' ')[4]+' UTC';
+}
+setInterval(updateClock,1000); updateClock();
+setInterval(()=>{
+  sessionSec++;
+  const h=String(Math.floor(sessionSec/3600)).padStart(2,'0');
+  const m=String(Math.floor((sessionSec%3600)/60)).padStart(2,'0');
+  const s=String(sessionSec%60).padStart(2,'0');
+  document.getElementById('session-timer').textContent=`${h}:${m}:${s}`;
+},1000);
+
+// ============================================================
+//  REAL API DATA POLLING
+// ============================================================
+setInterval(()=>{
+  fetch('/api/stats').then(r=>r.json()).then(data=>{
+    document.getElementById('cpu-bar').style.width = data.cpu+'%';
+    document.getElementById('cpu-val').textContent = data.cpu+'%';
+    document.getElementById('mem-bar').style.width = data.mem+'%';
+    document.getElementById('mem-val').textContent = data.mem+'%';
+    
+    if (data.battery !== "N/A") {
+      let bVal = data.battery.replace('%','');
+      document.getElementById('battery-pct').textContent = data.battery;
+      document.getElementById('side-battery-fill').style.width = bVal + '%';
+      document.getElementById('side-battery-val').textContent = data.battery;
+    }
+  }).catch(()=>{});
+  
+  fetch('/api/status').then(r=>r.json()).then(data=>{
+    targetConnected = data.connected;
+    if(targetConnected) {
+        document.getElementById('target-status-label').innerHTML = '&#9632; CONNECTED';
+        document.getElementById('target-status-label').className = 'conn-status ok';
+        document.getElementById('target-device-label').textContent = data.current_device_id;
+        document.getElementById('global-device-count').textContent = '1 / 1';
+        document.getElementById('di-serial').textContent = data.current_device_id;
+        
+        let infoParts = data.device_info_str.split(' - ');
+        if(infoParts.length > 1) {
+            let modelStr = infoParts[1];
+            document.getElementById('dev-model').textContent = modelStr.split(' (')[0];
+            let osStr = modelStr.split('(')[1];
+            if (osStr) document.getElementById('dev-os').textContent = osStr.replace(')','');
+            document.getElementById('di-host').textContent = modelStr.split(' ')[0].toLowerCase() + '-' + data.current_device_id.substring(0,4);
+        }
+    } else {
+        document.getElementById('target-status-label').innerHTML = '&#9632; OFFLINE';
+        document.getElementById('target-status-label').className = 'conn-status err';
+        document.getElementById('target-device-label').textContent = 'No device selected';
+        document.getElementById('global-device-count').textContent = '0 / 1';
+        document.getElementById('di-serial').textContent = 'N/A';
+        document.getElementById('dev-model').textContent = 'UNKNOWN';
+        document.getElementById('dev-os').textContent = 'UNKNOWN';
+    }
+  }).catch(()=>{});
+}, 3000);
+
+setInterval(()=>{
+    if(targetConnected) {
+        fetch('/api/logs').then(r=>r.json()).then(data=>{
+            if(data.logs) {
+                data.logs.forEach(l => {
+                    let tag = 'info';
+                    if (l.includes("Error") || l.includes("Fail")) tag = 'err';
+                    else if (l.includes("Success") || l.includes("OK")) tag = 'ok';
+                    addLog(tag, l.substring(0, 100) + (l.length>100?'...':''));
+                });
+            }
+        }).catch(()=>{});
+    }
+}, 5000);
+
+// ============================================================
+//  LOG STREAM
+// ============================================================
+function addLog(tag,msg){
+  const t=new Date().toUTCString().split(' ')[4];
+  const s=document.getElementById('log-stream');
+  const l=document.createElement('div'); l.className='log-line';
+  l.innerHTML=`<span class="log-time">${t}</span><span class="log-tag ${tag}">[${tag.toUpperCase()}]</span><span class="log-msg">${msg}</span>`;
+  s.appendChild(l);
+  if(s.children.length>80) s.removeChild(s.firstChild);
+  s.scrollTop=s.scrollHeight;
+}
+addLog('info', '[SYS] Welcome to CECANG TERMINAL v3.7.3.');
+addLog('info', '[SYS] Initializing ADB daemon linkage...');
+
+document.getElementById('cmd-input').addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&this.value.trim()){
+    let val = this.value.trim();
+    // Handle aliases
+    const aliases = {"shell": "06", "devices": "01", "exit": "99", "mirror": "18", "gps": "52", "wifi": "51"};
+    let mapped = aliases[val.toLowerCase()] || val.padStart(2, '0');
+    
+    let featName = 'Manual Command';
+    for(const m of MODULES) {
+        let f = m.features.find(x => x.id === mapped);
+        if(f) { featName = f.name; break; }
+    }
+    
+    this.value='';
+    executeFeature(mapped, featName);
+  }
+});
+
+// ============================================================
+//  3D GLOBE WITH THREE.JS
+// ============================================================
+let globeRenderer, globeScene, globeCamera, globeSphere, globeLines, globeInitialized=false;
+let mouseDown=false, mouseX=0, mouseY=0, rotX=0, rotY=0, autoRotate=true;
+
+const GEO_POINTS = [
+  [1.1301, 104.0529, 'BATAM', true],
+  [-6.2088, 106.8456, 'JAKARTA', false],
+  [1.3521, 103.8198, 'SINGAPORE', false],
+  [3.1390, 101.6869, 'KUALA LUMPUR', false],
+  [13.7563, 100.5018, 'BANGKOK', false],
+  [14.0583, 108.2772, 'VIETNAM', false],
+  [31.2304, 121.4737, 'SHANGHAI', false],
+  [35.6762, 139.6503, 'TOKYO', false],
+  [37.5665, 126.9780, 'SEOUL', false],
+  [28.6139, 77.2090, 'NEW DELHI', false],
+  [51.5074, -0.1278, 'LONDON', false],
+  [48.8566, 2.3522, 'PARIS', false],
+  [40.7128, -74.0060, 'NEW YORK', false],
+  [34.0522, -118.2437, 'LA', false],
+  [-33.8688, 151.2093, 'SYDNEY', false],
+  [55.7558, 37.6176, 'MOSCOW', false],
+  [-23.5505, -46.6333, 'SAO PAULO', false],
+  [30.0444, 31.2357, 'CAIRO', false],
+];
+
+function latLonToVec3(lat, lon, r) {
+  const phi = (90 - lat) * Math.PI / 180;
+  const theta = (lon + 180) * Math.PI / 180;
+  return new THREE.Vector3(
+    -r * Math.sin(phi) * Math.cos(theta),
+     r * Math.cos(phi),
+     r * Math.sin(phi) * Math.sin(theta)
+  );
+}
+
+function createArc(p1, p2, segments=48) {
+  const points = [];
+  for(let i=0; i<=segments; i++){
+    const t = i/segments;
+    const v = new THREE.Vector3().lerpVectors(p1, p2, t);
+    const h = 1 + 0.35 * Math.sin(Math.PI * t);
+    v.normalize().multiplyScalar(p1.length() * h);
+    points.push(v);
+  }
+  return new THREE.BufferGeometry().setFromPoints(points);
+}
+
+function startGlobe(){
+  if(globeInitialized) return;
+  globeInitialized = true;
+
+  const canvas = document.getElementById('globe-canvas');
+  const container = document.getElementById('globe-container');
+  const W = container.clientWidth, H = container.clientHeight;
+
+  globeRenderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  globeRenderer.setSize(W, H);
+  globeRenderer.setClearColor(0x000000, 1);
+  globeRenderer.setPixelRatio(window.devicePixelRatio);
+
+  globeScene = new THREE.Scene();
+  globeCamera = new THREE.PerspectiveCamera(45, W/H, 0.1, 1000);
+  globeCamera.position.set(0, 0, 3.2);
+
+  const geo = new THREE.SphereGeometry(1, 48, 32);
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0x00FF41, wireframe: true, opacity: 0.10, transparent: true
+  });
+  globeSphere = new THREE.Mesh(geo, mat);
+  globeScene.add(globeSphere);
+
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.995, 32, 32),
+    new THREE.MeshBasicMaterial({color:0x000800})
+  );
+  globeScene.add(core);
+
+  const atmGeo = new THREE.SphereGeometry(1.04, 32, 32);
+  const atmMat = new THREE.MeshBasicMaterial({color:0x00FF41, transparent:true, opacity:0.04, side:THREE.BackSide});
+  globeScene.add(new THREE.Mesh(atmGeo, atmMat));
+
+  const atmGeo2 = new THREE.SphereGeometry(1.08, 32, 32);
+  const atmMat2 = new THREE.MeshBasicMaterial({color:0x00FF41, transparent:true, opacity:0.02, side:THREE.BackSide});
+  globeScene.add(new THREE.Mesh(atmGeo2, atmMat2));
+
+  [0, 23.5, -23.5, 66.5, -66.5].forEach(lat => {
+    const r = Math.cos(lat * Math.PI/180);
+    const y = Math.sin(lat * Math.PI/180);
+    const pts = [];
+    for(let i=0;i<=128;i++){
+      const a = (i/128)*Math.PI*2;
+      pts.push(new THREE.Vector3(r*Math.cos(a), y, r*Math.sin(a)));
+    }
+    const lg = new THREE.BufferGeometry().setFromPoints(pts);
+    const lm = new THREE.LineBasicMaterial({color:0x004422, opacity:lat===0?0.5:0.2, transparent:true});
+    globeScene.add(new THREE.Line(lg, lm));
+  });
+
+  for(let lon=0;lon<360;lon+=30){
+    const pts=[];
+    for(let i=0;i<=64;i++){
+      const lat=(i/64*180)-90;
+      pts.push(latLonToVec3(lat,lon,1.001));
+    }
+    const g=new THREE.BufferGeometry().setFromPoints(pts);
+    const m=new THREE.LineBasicMaterial({color:0x003311,opacity:0.2,transparent:true});
+    globeScene.add(new THREE.Line(g,m));
+  }
+
+  const LAND = [
+    ...Array.from({length:200},(_,i)=>[Math.random()*60-10+10, Math.random()*100+60]),
+    ...Array.from({length:80},(_,i)=>[Math.random()*25+35, Math.random()*40-10]),
+    ...Array.from({length:120},(_,i)=>[Math.random()*70-35, Math.random()*50-15]),
+    ...Array.from({length:180},(_,i)=>[Math.random()*130-60, Math.random()*80-130]),
+    ...Array.from({length:60},(_,i)=>[Math.random()*30-40, Math.random()*30+115]),
+  ];
+  const dotGeo = new THREE.BufferGeometry();
+  const dotPositions = [];
+  LAND.forEach(([lat,lon])=>{
+    const v=latLonToVec3(lat,lon,1.002);
+    dotPositions.push(v.x,v.y,v.z);
+  });
+  dotGeo.setAttribute('position',new THREE.Float32BufferAttribute(dotPositions,3));
+  const dotMat = new THREE.PointsMaterial({color:0x004422,size:0.008,transparent:true,opacity:0.6});
+  globeScene.add(new THREE.Points(dotGeo,dotMat));
+
+  const group = new THREE.Group();
+  GEO_POINTS.forEach(([lat,lon,label,isTarget])=>{
+    const pos = latLonToVec3(lat, lon, 1.015);
+    const dg = new THREE.SphereGeometry(isTarget?0.018:0.01,8,8);
+    const dm = new THREE.MeshBasicMaterial({color: isTarget?0x00FFFF:0x00FF41});
+    const dot = new THREE.Mesh(dg,dm);
+    dot.position.copy(pos);
+    group.add(dot);
+    const spikePts=[new THREE.Vector3().copy(pos).multiplyScalar(0.99), new THREE.Vector3().copy(pos).multiplyScalar(1.04)];
+    const sg=new THREE.BufferGeometry().setFromPoints(spikePts);
+    const sm=new THREE.LineBasicMaterial({color:isTarget?0x00FFFF:0x00FF41,opacity:isTarget?0.9:0.5,transparent:true});
+    group.add(new THREE.Line(sg,sm));
+  });
+
+  const batamPos = latLonToVec3(GEO_POINTS[0][0], GEO_POINTS[0][1], 1.015);
+  GEO_POINTS.slice(1).forEach(([lat,lon])=>{
+    const p2 = latLonToVec3(lat, lon, 1.015);
+    const arcGeo = createArc(batamPos, p2);
+    const alpha = Math.random()*0.3+0.15;
+    const arcMat = new THREE.LineBasicMaterial({color:0x00FF41, opacity:alpha, transparent:true});
+    group.add(new THREE.Line(arcGeo, arcMat));
+  });
+
+  globeScene.add(group);
+
+  const starGeo = new THREE.BufferGeometry();
+  const starPts=[];
+  for(let i=0;i<2000;i++){
+    const v=new THREE.Vector3((Math.random()-0.5)*200,(Math.random()-0.5)*200,(Math.random()-0.5)*200);
+    if(v.length()>10) starPts.push(v.x,v.y,v.z);
+  }
+  starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPts,3));
+  const starMat=new THREE.PointsMaterial({color:0x003311,size:0.3,transparent:true,opacity:0.4});
+  globeScene.add(new THREE.Points(starGeo,starMat));
+
+  canvas.addEventListener('mousedown',(e)=>{mouseDown=true;mouseX=e.clientX;mouseY=e.clientY;autoRotate=false;});
+  window.addEventListener('mouseup',()=>{mouseDown=false; setTimeout(()=>autoRotate=true,3000);});
+  window.addEventListener('mousemove',(e)=>{
+    if(!mouseDown)return;
+    const dx=e.clientX-mouseX, dy=e.clientY-mouseY;
+    rotY+=dx*0.005; rotX+=dy*0.005;
+    mouseX=e.clientX; mouseY=e.clientY;
+  });
+
+  let frame=0;
+  function animate(){
+    requestAnimationFrame(animate);
+    frame++;
+    if(autoRotate) rotY+=0.002;
+    globeSphere.rotation.y=rotY;
+    globeSphere.rotation.x=rotX;
+    group.rotation.y=rotY;
+    group.rotation.x=rotX;
+
+    if(frame%60===0){
+      const lat=(1.1301+Math.random()*0.001-0.0005).toFixed(4);
+      const lon=(104.0529+Math.random()*0.001-0.0005).toFixed(4);
+      document.getElementById('globe-coords').textContent=`LAT: ${lat}°N  LON: ${lon}°E  ALT: ${Math.floor(Math.random()*50+5)}m`;
+      document.getElementById('geo-coords-val').textContent=`${lat}° N, ${lon}° E`;
+    }
+
+    globeRenderer.render(globeScene,globeCamera);
+  }
+  animate();
+
+  window.addEventListener('resize',()=>{
+    const nW=container.clientWidth, nH=container.clientHeight;
+    globeCamera.aspect=nW/nH;
+    globeCamera.updateProjectionMatrix();
+    globeRenderer.setSize(nW,nH);
+  });
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+renderFeatures();
+</script>
+</body>
+</html>
